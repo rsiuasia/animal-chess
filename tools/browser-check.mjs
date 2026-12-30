@@ -37,8 +37,8 @@ function look(lang) { // runs in the page
   return [...new Set(bad)];
 }
 async function run(browser, [w, hgt], lang) {
-  const page = await browser.newPage({ viewport: { width: w, height: hgt }, deviceScaleFactor: 1, hasTouch: true }), where = `${w}x${hgt} ${lang}`; let at = '';
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${where} ${at} console: ${m.text()}`)); page.on('pageerror', (e) => problems.push(`${where} ${at} error: ${e.message}`));
+  const page = await browser.newPage({ viewport: { width: w, height: hgt }, deviceScaleFactor: 1, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' }), where = `${w}x${hgt} ${lang}`; let at = '';
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/registration blocked by Playwright/.test(m.text()) && problems.push(`${where} ${at} console: ${m.text()}`)); page.on('pageerror', (e) => problems.push(`${where} ${at} error: ${e.message}`));
   page.on('response', (r) => r.status() >= 400 && problems.push(`${where} missing: ${r.url()}`));
   await page.addInitScript((lang) => {
     const v = ['zh-TW', 'en-US'].map((lang) => ({ lang, name: lang })); Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => v, speak() {}, cancel() {}, addEventListener() {} } }); window.SpeechSynthesisUtterance = class {};

@@ -1,12 +1,17 @@
 // Uses the app the way a child does, in WebKit with real taps: first start, whole games, moves that are not allowed, undo, passcode, settings.
-import { webkit } from 'playwright'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { serve } from './serve.mjs';
+import { webkit, chromium } from 'playwright'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { serve } from './serve.mjs';
 const saved = JSON.parse(fs.readFileSync(new URL('../tests/big-games.json', import.meta.url)));
 const server = await serve(0), url = `http://127.0.0.1:${server.address().port}/`, browser = await webkit.launch(), errors = [];
-async function open([width, height], { quick = false, noWorker = false } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true }), page = await context.newPage();
+let chrome; // the WebKit of Playwright has no Web Audio on Windows, so sounds are checked in Chromium
+async function open([width, height], { quick = false, noWorker = false, sounds = false, still = false } = {}) {
+  const context = await (sounds ? (chrome ??= await chromium.launch()) : browser).newContext({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block', reducedMotion: still ? 'reduce' : 'no-preference' }), page = await context.newPage();
   if (quick) await page.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 1000 ? 60 : ms, ...a); }); // only KiKi's wait
+  // Notes each tone or splash with its first pitch, instead of listening
+  if (sounds) await page.addInitScript(() => { window.heard = []; const A = window.AudioContext.prototype, tone = A.createOscillator, noise = A.createBufferSource;
+    A.createOscillator = function () { const o = tone.call(this), set = o.frequency.setValueAtTime; o.frequency.setValueAtTime = function (v, at) { window.heard.push(v); return set.call(this, v, at); }; return o; };
+    A.createBufferSource = function () { window.heard.push('water'); return noise.call(this); }; });
   if (noWorker) await page.addInitScript(() => { delete window.Worker; });
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text())); page.on('crash', () => errors.push('page crashed')); page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.status() >= 400 && errors.push('missing ' + r.url()));
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/registration blocked by Playwright/.test(m.text()) && errors.push(m.text())); page.on('crash', () => errors.push('page crashed')); page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.status() >= 400 && errors.push('missing ' + r.url()));
   await page.goto(url); await page.waitForSelector('.screen');
   const P = {
     page, tap: (s) => page.locator(s).first().tap(), text: (s) => page.locator(s).first().evaluate((e) => e.textContent.replace(/\u200b/g, '')),
@@ -25,6 +30,19 @@ async function open([width, height], { quick = false, noWorker = false } = {}) {
 }
 const only = process.argv[2]; // part of a name: runs just those
 const jobs = {
+  async 'sound effects: move, splash, jump, win, and off'() {
+    const P = await open([1180, 820], { sounds: true }), heard = async () => { await P.page.waitForTimeout(150); return P.page.evaluate(() => window.heard.splice(0).join()); };
+    const lesson = async (id) => { await P.page.evaluate(([id]) => { const d = JSON.parse(localStorage.getItem('animal-chess')); d.players[0].allLessons = true; d.players[0].progress = {}; localStorage.setItem('animal-chess', JSON.stringify(d)); }, [id]); await P.page.reload(); await P.on('.home'); await P.tap('.door.gold'); await P.tap('.n' + id); await P.on('.board'); await heard(); };
+    const WIN = '523,659,784,1047';
+    await P.label('儲存'); await lesson(1); for (const [c, y] of [[1, 2], [1, 1], [1, 0], [2, 0], [3, 0]]) { await P.sq(c, y); assert.equal(await heard(), '330'); } await P.sq(4, 0); assert.equal(await heard(), '330,' + WIN);
+    await lesson(5); await P.sq(2, 1); assert.equal(await heard(), '392,587,' + WIN);
+    await lesson(6); await P.sq(2, 1, 6); assert.equal(await heard(), 'water,300'); await lesson(7); await P.sq(4, 1, 6); assert.equal(await heard(), '260,300,' + WIN);
+    await P.page.evaluate(() => { const d = JSON.parse(localStorage.getItem('animal-chess')); d.sound = false; localStorage.setItem('animal-chess', JSON.stringify(d)); }); await lesson(1); await P.sq(1, 2); assert.equal(await heard(), '');
+  },
+  async 'movement, and none with Reduce Motion'() {
+    const moving = (P) => P.page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+    for (const still of [false, true]) { const P = await open([390, 844], { still }); await P.label('儲存'); await P.on('.parade'); const n = await moving(P); assert.equal(n, still ? 0 : 8); await P.page.context().close(); }
+  },
   async 'first start, language, passcode, settings, players'() {
     const P = await open([390, 844]); await P.on('.newplayer'); assert.equal(await P.page.evaluate(() => document.documentElement.lang), 'zh-Hant-TW'); assert.equal(await P.text('h1'), '新增玩家');
     await P.label('儲存'); await P.on('.home'); assert.equal(await P.text('.who'), '玩家 1'); await P.tap('.lang'); assert.equal(await P.text('.who'), 'Player 1');
