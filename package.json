@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node tools/serve.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
     "font": "node tools/subset-font.mjs",
-    "check": "node tools/browser-check.mjs"
+    "check": "node tools/browser-check.mjs",
+    "play": "node tools/play-check.mjs"
   },
   "devDependencies": {
     "fontverter": "^2.1.0",
