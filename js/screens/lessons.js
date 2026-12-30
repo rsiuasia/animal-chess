@@ -3,6 +3,7 @@ import { t, zh, seg, M, pick, coach, lessons as ALL, animal, animalName, inText,
 import { player, save } from '../store.js';
 import { go, isWide } from '../router.js';
 import { say } from '../voice.js';
+import { play as sound } from '../sound.js';
 import { stateOf, finish, openLesson, newPairs } from '../lessons.js';
 import { openMatch } from '../match.js';
 import { makeBoard } from '../board.js';
@@ -75,7 +76,8 @@ function boardLesson(L, again) {
       return show(why === 'own' ? line(true) : why === 'jumps' ? line(inText(q.r)) : why === 'weak' ? line(inText(q.r), q.r, inText(d.r), B.R.strength(d)) : line);
     }
     const far = Math.abs(made.p.c - c) + Math.abs(made.p.y - y) > 1; if (far) board.jump(0);
-    if (B.done) finish(p, L.id);
+    sound(far ? 'jump' : made.m.take ? 'catch' : B.R.wet(c, y) ? 'splash' : 'move');
+    if (B.done) { finish(p, L.id); sound('win', far ? 0.9 : 0.35); }
     p.progress[L.id] = B.save(); save(); update();
     show(B.done ? t(L.done) : B.atGoal ? t(L.first) : far ? T.jump(inText(q.r)) : T.good);
   }
@@ -98,7 +100,7 @@ function stronger(L, again) {
   F.next.addEventListener('click', () => { if (S.i === 4) return toDone(L); S.i++; S.pick = 0; save(); draw(); F.show(line()); });
   function draw() {
     duel.replaceChildren(...S.pairs[S.i].map((r) => h('button', { type: 'button', class: `one ${S.pick !== r ? '' : right() ? 'right' : 'wrong'}`, 'aria-label': `${animalName(r)} ${r}`, onclick: () => {
-      if (right()) return; S.pick = r; if (right() && S.i === 4) finish(p, L.id); save(); draw(); F.show(line());
+      if (right()) return; S.pick = r; if (right() && S.i === 4) { finish(p, L.id); sound('win'); } save(); draw(); F.show(line());
     } }, img(animal(r).picture), h('strong', {}, animalName(r)), h('b', { raw: true }, String(r)))));
     [...dots.children].forEach((d, i) => { d.className = i < S.i || (i === S.i && right()) ? 'on' : i === S.i ? 'now' : ''; });
     F.next.disabled = !right();
@@ -115,7 +117,7 @@ function rat(L, again) {
   F.next.addEventListener('click', () => toDone(L));
   function draw() {
     four.replaceChildren(...L.choices.map((r) => h('button', { type: 'button', class: `one ${S.pick !== r ? '' : r === 1 ? 'right' : 'wrong'}`, onclick: () => {
-      if (right()) return; S.pick = r; if (right()) finish(p, L.id); save(); draw(); F.show(line());
+      if (right()) return; S.pick = r; if (right()) { finish(p, L.id); sound('win'); } save(); draw(); F.show(line());
     } }, img(animal(r).picture), h('strong', {}, `${animalName(r)} ${r}`))));
     F.next.disabled = !right();
   }

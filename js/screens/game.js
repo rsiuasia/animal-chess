@@ -3,6 +3,7 @@ import { t, M, game as G, extra, pick, animal, animalName, inText, zh, seg } fro
 import { data, player, save } from '../store.js';
 import { go, isWide } from '../router.js';
 import { say } from '../voice.js';
+import { play as sound } from '../sound.js';
 import { openMatch } from '../match.js';
 import { finish } from '../lessons.js';
 import { startLesson } from './lessons.js';
@@ -58,6 +59,9 @@ export function game({ again, lesson } = {}) {
     const { p: q, m } = match.push(id, c, y), n = inText(q.r), w = match.winner, trap = match.board.traps[c + ',' + y],
       far = Math.abs(q.c - c) + Math.abs(q.y - y) > 1;
     if (far) board.jump(id);
+    sound(m.take && !far ? 'catch' : far ? 'jump' : R.wet(c, y) ? 'splash' : 'move');
+    if (m.take && far) sound('catch', 0.6);
+    if (w === 'b' || (two && w === 'r')) sound('win', far ? 0.9 : 0.35);
     if (w && lesson) finish(p, lesson);
     box[key] = match.save(); save(); sel = null; update();
     show(w === 'draw' ? T.draw : w && match.how === 'stuck' ? T.stuck(w === 'b') : w ? T.win(w === 'b', match.how === 'den', n)
@@ -75,7 +79,7 @@ export function game({ again, lesson } = {}) {
   }
   function undo() {
     if (match.winner || !match.undo()) return;
-    clearTimeout(timer); turnNo++; box[key] = match.save(); save(); sel = null; update(); show(T.undo); next();
+    clearTimeout(timer); turnNo++; box[key] = match.save(); save(); sel = null; update(); sound('move'); show(T.undo); next();
   }
 
   const little = match.game.board === 'little', wide = isWide();

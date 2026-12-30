@@ -3,6 +3,7 @@ import { t, zh, extra, playerName } from '../i18n.js';
 import { data, save, player, deletePlayer } from '../store.js';
 import { go, refresh } from '../router.js';
 import { hush } from '../voice.js';
+import { play } from '../sound.js';
 import { setLang } from './home.js';
 
 let asking = null; // the row that waits for a second tap
@@ -20,7 +21,7 @@ export function settings({ again } = {}) {
     h('div', { class: 'card rows scroll' },
       choice('Language', ['zh', 'en'].map((l) => [extra.languageNames[l], data.lang === l, () => { asking = null; setLang(l); }, l === 'zh' ? 'zh-Hant' : 'en'])),
       flip('Read aloud', data.voice, (v) => { data.voice = v; if (!v) hush(); }),
-      flip('Sound effects', data.sound, (v) => { data.sound = v; }),
+      flip('Sound effects', data.sound, (v) => { data.sound = v; if (v) setTimeout(() => play('move'), 50); }),
       choice('KiKi plays', [['Easy', 'easy'], ['Harder', 'hard']].map(([k, level]) => [t(k), p.level === level, () => change(() => { p.level = level; })])),
       flip('Open all lessons', p.allLessons, (v) => { p.allLessons = v; }),
       twice('lessons', 'Start lessons again', t('Clears the lessons this player finished'), 'Clear', t('Tap again to clear'), () => change(() => { p.lessons = []; p.progress = {}; })),

@@ -20,7 +20,7 @@ html:lang(en) .read{font-family:Andika,Huninn,sans-serif;font-weight:400}
 html:lang(zh) .name{font-family:Huninn,'Huninn Full','Baloo 2',sans-serif}
 button,input{font:inherit;color:inherit;border:0;padding:0;-webkit-text-stroke:inherit;letter-spacing:inherit}
 button{cursor:pointer;touch-action:manipulation;transition:scale .12s}
-button:active{scale:.96}
+button:active{scale:1.03 .93}
 button:disabled{opacity:.55;cursor:default;scale:1}
 button:focus-visible,input:focus-visible{outline:.4rem solid var(--blue-dark);outline-offset:.4rem}
 img{display:block;pointer-events:none;-webkit-user-drag:none}
@@ -209,7 +209,12 @@ input::placeholder{color:#8b7768;opacity:1}
 .tall .lose>.kiki{width:calc(5.6rem + 5.6rem*var(--tall));height:calc(5.6rem + 5.6rem*var(--tall));align-self:center}.tall .look{flex-direction:column;align-items:stretch;gap:1.4rem;padding:1.5rem 1.5rem 2rem}.tall .moment{font-size:6.24rem}
 .tall .words{display:flex;align-items:center;gap:1rem}.tall .words>div{flex:1;min-width:0}.tall .words h2{font-size:2.4rem;line-height:1.15}.tall .words p{margin:.5rem 0 0;font-size:1.8rem;line-height:1.3}
 .tall .lose .choices{flex-direction:column-reverse;align-items:stretch;gap:calc(1.2rem + .4rem*var(--tall))}
-@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}.return{animation:return 1.6s step-end both}.spot.jump .piece{animation:none}}
+/* Small, calm movements. They stop with "Reduce Motion", see below */
+.parade .piece{animation:float 4.8s ease-in-out infinite;animation-delay:calc(var(--n,0)*-.6s)}@keyframes float{50%{translate:0 -.055em}}
+.parade .piece:nth-child(2){--n:3}.parade .piece:nth-child(3){--n:6}.parade .piece:nth-child(4){--n:1}.parade .piece:nth-child(5){--n:4}.parade .piece:nth-child(6){--n:7}.parade .piece:nth-child(7){--n:2}.parade .piece:nth-child(8){--n:5}
+.spot.sel .piece{animation:squash .28s ease-out}@keyframes squash{40%{scale:1.08 .9}75%{scale:.97 1.04}}
+.star,.medal{animation:pop .5s ease-out}@keyframes pop{0%{scale:.86}60%{scale:1.04}}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}.return{animation:return 1.6s step-end both}.spot.jump .piece,.spot.sel .piece,.parade .piece,.star,.medal{animation:none}}
 
 /* Lesson path */
 .path{justify-content:space-between}.path .head,.path .choices{position:relative;z-index:1}
