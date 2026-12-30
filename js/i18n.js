@@ -2,11 +2,11 @@
 import * as messages from '../content/messages.mjs';
 import { data } from './store.js';
 
-export let game, coach, extra;
+export let game, coach, extra, lessons;
 let ui = {};
 export async function loadContent() {
   const get = async (f) => (await fetch(`./content/${f}.json`)).json();
-  let base; [game, coach, base, extra] = await Promise.all(['game', 'coach', 'ui-text', 'extra-text'].map(get));
+  let base; [game, coach, base, extra, lessons] = await Promise.all(['game', 'coach', 'ui-text', 'extra-text', 'lessons'].map(get));
   ui = { ...base, ...extra.text };
 }
 export const zh = () => data.lang === 'zh';

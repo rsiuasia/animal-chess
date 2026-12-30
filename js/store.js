@@ -7,7 +7,7 @@ function read(key) {
   try { const d = JSON.parse(localStorage.getItem(key)); return d && d.version && Array.isArray(d.players) ? d : null; } catch { return null; }
 }
 // Adds what a newer version of the app needs, and never removes anything
-const upgrade = (d) => ({ ...fresh(), ...d, players: d.players.map((p) => ({ lessons: [], game: null, level: 'easy', allLessons: false, setup: { two: false, board: 'little', head: false }, ...p })) });
+const upgrade = (d) => ({ ...fresh(), ...d, players: d.players.map((p) => ({ lessons: [], progress: {}, game: null, level: 'easy', allLessons: false, setup: { two: false, board: 'little', head: false }, ...p })) });
 
 export let data = fresh();
 export function load() {
@@ -27,7 +27,7 @@ export function addPlayer(name, animal) {
   const id = 1 + Math.max(0, ...data.players.map((p) => p.id));
   // Without a name the player gets a free number, shown as "Player 1" in the language of the moment
   let number = 1; while (data.players.some((p) => !p.name && p.number === number)) number++;
-  data.players.push({ id, name: name || null, number, animal, lessons: [], game: null, level: 'easy', allLessons: false, setup: { two: false, board: 'little', head: false } });
+  data.players.push({ id, name: name || null, number, animal, lessons: [], progress: {}, game: null, level: 'easy', allLessons: false, setup: { two: false, board: 'little', head: false } });
   data.current = id; save();
 }
 export function deletePlayer() {

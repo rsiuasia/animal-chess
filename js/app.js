@@ -10,6 +10,8 @@ import { settings } from './screens/settings.js';
 import { setup } from './screens/setup.js';
 import { game } from './screens/game.js';
 import { result } from './screens/results.js';
+import { path, lesson, done } from './screens/lessons.js';
+import { animals } from './screens/animals.js';
 import { bye } from './screens/bye.js';
 
 const root = document.documentElement;
@@ -38,7 +40,7 @@ function onResize() {
 load(); layout();
 await loadContent();
 await Promise.all(['500 20px "Baloo 2"', '700 20px "Baloo 2"', '800 20px "Baloo 2"', '20px Andika'].map((f) => document.fonts.load(f)).concat(document.fonts.load('20px Huninn', extra.title.zh)));
-register({ home, players, newPlayer, gate, settings, setup, game, result, bye });
+register({ home, players, newPlayer, gate, settings, setup, game, result, path, lesson, done, animals, bye });
 initVoice();
 addEventListener('language', () => { setLanguage(); refresh(); });
 addEventListener('resize', onResize);

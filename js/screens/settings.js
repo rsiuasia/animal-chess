@@ -23,6 +23,6 @@ export function settings({ again } = {}) {
       flip('Sound effects', data.sound, (v) => { data.sound = v; }),
       choice('KiKi plays', [['Easy', 'easy'], ['Harder', 'hard']].map(([k, level]) => [t(k), p.level === level, () => change(() => { p.level = level; })])),
       flip('Open all lessons', p.allLessons, (v) => { p.allLessons = v; }),
-      twice('lessons', 'Start lessons again', t('Clears the lessons this player finished'), 'Clear', t('Tap again to clear'), () => change(() => { p.lessons = []; })),
+      twice('lessons', 'Start lessons again', t('Clears the lessons this player finished'), 'Clear', t('Tap again to clear'), () => change(() => { p.lessons = []; p.progress = {}; })),
       twice('player', 'Delete this player', null, 'Delete', t('Tap again to delete {name}', { name: playerName(p) }), () => { deletePlayer(); go(data.players.length ? 'players' : 'newPlayer'); })));
 }

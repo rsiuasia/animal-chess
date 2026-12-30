@@ -2,11 +2,11 @@
 import { h, piece, returnArrow } from './ui.js';
 import { M, inText } from './i18n.js';
 
-const rim = (board) => (board.cols === 5 ? 12 / 120 : 12 / 84); // the frame, in squares
-export function makeBoard(match, { canDrag, onTap, onDrop, onPick }) {
+const rim = (board) => 12 / ({ 5: 120, 6: 112 }[board.cols] ?? 84); // the frame, in squares
+export function makeBoard(match, { canDrag, onTap, onDrop, onPick, goal }) {
   const { board, R } = match, f = rim(board), at = (c, y) => `left:${f + c}em;top:${f + y}em`;
   const pieces = new Map(), cells = new Map(), marks = [h('i', { class: 'mark' }), h('i', { class: 'mark' })];
-  const el = h('div', { class: `board ${board.cols === 5 ? 'little' : 'big'}`, style: `width:${board.cols + 2 * f}em;height:${board.rows + 2 * f}em;background-image:url(./art/${board.picture})` }, marks);
+  const el = h('div', { class: `board ${board.cols < 7 ? 'little' : 'big'}`, style: `width:${board.cols + 2 * f}em;height:${board.rows + 2 * f}em;background-image:url(./art/${board.picture})` }, marks);
   for (const p of match.states[0].ps) { const e = piece(p.s, p.r, { n: p.r, label: false }); const box = h('div', { class: 'spot' }, e); pieces.set(p.id, box); el.append(box); }
   let dragged = false;
   for (let y = 0; y < board.rows; y++) for (let c = 0; c < board.cols; c++) {
@@ -50,7 +50,7 @@ export function makeBoard(match, { canDrag, onTap, onDrop, onPick }) {
       const T = M();
       for (const [k, b] of cells) {
         const [c, y] = k.split(',').map(Number), m = moves.find((q) => q.c === c && q.y === y), p = R.at(match.now.ps, c, y);
-        b.className = `cell ${m ? (m.take ? 'take' : 'go') : ''}`;
+        b.className = `cell ${m ? (m.take ? 'take' : 'go') : ''} ${goal && goal[0] === c && goal[1] === y ? 'goal' : ''}`;
         b.setAttribute('aria-label', T.cell(p ? T.piece(p.s === 'b', inText(p.r), R.strength(p)) : R.wet(c, y) ? T.river : R.denOf(c, y) ? T.den : T.square, c + 1, y + 1, !!m));
       }
     },

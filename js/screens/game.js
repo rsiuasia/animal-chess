@@ -4,14 +4,17 @@ import { data, player, save } from '../store.js';
 import { go, isWide } from '../router.js';
 import { say } from '../voice.js';
 import { openMatch } from '../match.js';
+import { finish } from '../lessons.js';
+import { startLesson } from './lessons.js';
 import { makeBoard } from '../board.js';
 import { think } from '../think.js';
 
 let kept = null; // the chosen animal and the message, kept when the device is turned
-export function game({ again } = {}) {
-  const p = player(), match = openMatch(G.boards, p.game), { R } = match, two = p.game.two, T = M();
+// lesson: the id of lesson 3 or 8. Its game is kept apart from the game of "Play"
+export function game({ again, lesson } = {}) {
+  const p = player(), [box, key] = lesson ? [p.progress, lesson] : [p, 'game'], match = openMatch(G.boards, box[key]), { R } = match, two = match.game.two, T = M();
   let sel = again && kept ? kept.sel : null, timer = 0, gone = false, turnNo = 0;
-  const first = p.game.board === 'big' ? t('Blue goes first. Tap a round blue animal.') : p.game.head ? T.pickB : t('Three animals each. Tap a round blue one.');
+  const first = match.game.board === 'big' ? t('Blue goes first. Tap a round blue animal.') : match.game.head ? T.pickB : t('Three animals each. Tap a round blue one.');
   let msg = again && kept ? kept.msg : !match.moves.length ? first : match.now.turn === 'b' ? T.turnB : two ? T.turnO : T.think;
 
   const words = h('p', { 'aria-live': 'polite', class: 'read' });
@@ -55,7 +58,8 @@ export function game({ again } = {}) {
     const { p: q, m } = match.push(id, c, y), n = inText(q.r), w = match.winner, trap = match.board.traps[c + ',' + y],
       far = Math.abs(q.c - c) + Math.abs(q.y - y) > 1;
     if (far) board.jump(id);
-    p.game = match.save(); save(); sel = null; update();
+    if (w && lesson) finish(p, lesson);
+    box[key] = match.save(); save(); sel = null; update();
     show(w === 'draw' ? T.draw : w && match.how === 'stuck' ? T.stuck(w === 'b') : w ? T.win(w === 'b', match.how === 'den', n)
       : m.take ? T.take(n, q.r, inText(m.take.r), m.take.r, trap === q.s) : far ? T.jump(n) : trap && trap !== q.s ? T.inTrap(n)
       : match.now.turn === 'b' ? T.turnB : two ? T.turnO : T.think);
@@ -63,7 +67,7 @@ export function game({ again } = {}) {
   }
   function next() {
     clearTimeout(timer);
-    if (match.winner) timer = setTimeout(() => go('result'), 2000);
+    if (match.winner) timer = setTimeout(() => go('result', { lesson }), 2000);
     else if (!two && match.now.turn === 'r') {
       const n = ++turnNo, move = think(match, p.level); // she thinks while she waits
       timer = setTimeout(async () => { const k = await move; if (k && !gone && n === turnNo) play(...k); }, 1000);
@@ -71,19 +75,19 @@ export function game({ again } = {}) {
   }
   function undo() {
     if (match.winner || !match.undo()) return;
-    clearTimeout(timer); turnNo++; p.game = match.save(); save(); sel = null; update(); show(T.undo); next();
+    clearTimeout(timer); turnNo++; box[key] = match.save(); save(); sel = null; update(); show(T.undo); next();
   }
 
-  const little = p.game.board === 'little', wide = isWide();
-  const title = little && h('div', { class: 'title' }, h('h1', {}, t('Animal Chess')), h('p', {}, t('Walk into the other den to win')));
-  const help = round('help', 'Who is stronger?', () => {}, 'help'); help.disabled = true; // Phase 3
+  const little = match.game.board === 'little', wide = isWide();
+  const title = little && h('div', { class: 'title' }, h('h1', {}, t(lesson ? 'First little game' : 'Animal Chess')), h('p', {}, t(lesson ? 'Lesson 3. Walk into the red den to win.' : 'Walk into the other den to win')));
+  const help = round('help', 'Who is stronger?', () => go('animals', { from: ['game', { lesson }] }), 'help'), back = lesson ? 'path' : 'setup', fresh = () => (lesson ? startLesson(lesson, true) : go('setup'));
   const card = h('div', { class: 'card message' }, words, speaker(() => msg));
   const area = h('div', { class: 'area' }, board.el);
   const el = wide
-    ? screen('game', 'table', h('div', { class: 'col' }, h('div', { class: 'top' }, backBtn('setup'), homeBtn()), card, h('div', { class: 'tools' }, button(t('Undo'), 'undo', undo), button(t('New game'), 'again', () => go('setup')))),
+    ? screen('game', 'table', h('div', { class: 'col' }, h('div', { class: 'top' }, backBtn(back), homeBtn()), card, h('div', { class: 'tools' }, button(t('Undo'), 'undo', undo), button(t('New game'), 'again', fresh))),
       h('div', { class: 'middle' }, title, area), h('div', { class: 'col right' }, h('div', { class: 'top' }, help, exitBtn()), red.el, blue.el))
-    : screen('game', 'table', h('div', { class: 'top' }, backBtn('setup'), homeBtn(), h('i', { class: 'space' }), help, exitBtn()), title, red.el, area, blue.el,
-      h('div', { class: 'talk' }, round('undo', 'Undo', undo, 'tool'), card, round('again', 'New game', () => go('setup'), 'tool')));
+    : screen('game', 'table', h('div', { class: 'top' }, backBtn(back), homeBtn(), h('i', { class: 'space' }), help, exitBtn()), title, red.el, area, blue.el,
+      h('div', { class: 'talk' }, round('undo', 'Undo', undo, 'tool'), card, round('again', 'New game', fresh, 'tool')));
 
   function fit() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), most = (little ? 12 : 8.4) * rem;

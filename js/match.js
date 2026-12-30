@@ -7,6 +7,20 @@ export function startPieces(board, name, head) {
   return board.start.map(([s, r, c, y], id) => ({ id, s, r, c, y })).filter((p) => !(p.s === 'r' && gone.includes(p.r)));
 }
 
+// Why a move is not allowed: why() in rules.mjs, and the two cases of a jump that it does not know
+export function whyNot(R, ps, id, c, y) {
+  const p = ps.find((q) => q.id === id), dc = Math.sign(c - p.c), dy = Math.sign(y - p.y);
+  if ((p.r === 7 || p.r === 6) && !dc !== !dy && R.wet(p.c + dc, p.y + dy)) {
+    let x = p.c + dc, z = p.y + dy, rat = false;
+    while (R.wet(x, z)) { rat ||= !!R.at(ps, x, z); x += dc; z += dy; }
+    const inside = R.wet(c, y), landing = x === c && z === y;
+    if (rat && (inside || landing)) return 'blocked';
+    if (inside) return 'jumps';
+    if (landing && R.at(ps, c, y)) return 'weak';
+  }
+  return R.why(p, c, y, ps);
+}
+
 export function openMatch(boards, game) {
   const board = boards[game.board], R = makeRules(board);
   const states = [{ ps: startPieces(board, game.board, game.head), turn: 'b' }], keys = [], moves = [];
@@ -20,19 +34,7 @@ export function openMatch(boards, game) {
       if (M.now.ps.some((p) => p.s === w && R.denOf(p.c, p.y) === other(w))) return 'den';
       return M.now.ps.some((p) => p.s !== w) ? 'stuck' : 'all';
     },
-    // Why a move is not allowed: why() in rules.mjs, and the two cases of a jump that it does not know
-    why(id, c, y) {
-      const { ps } = M.now, p = ps.find((q) => q.id === id), dc = Math.sign(c - p.c), dy = Math.sign(y - p.y);
-      if ((p.r === 7 || p.r === 6) && !dc !== !dy && R.wet(p.c + dc, p.y + dy)) {
-        let x = p.c + dc, z = p.y + dy, rat = false;
-        while (R.wet(x, z)) { rat ||= !!R.at(ps, x, z); x += dc; z += dy; }
-        const inside = R.wet(c, y), landing = x === c && z === y;
-        if (rat && (inside || landing)) return 'blocked';
-        if (inside) return 'jumps';
-        if (landing && R.at(ps, c, y)) return 'weak';
-      }
-      return R.why(p, c, y, ps);
-    },
+    why: (id, c, y) => whyNot(R, M.now.ps, id, c, y),
     legal: (id) => { const p = M.now.ps.find((q) => q.id === id); return p ? R.moves(p, M.now.ps) : []; },
     caught: (s) => states[0].ps.filter((p) => p.s === s && !M.now.ps.some((q) => q.id === p.id)),
     push(id, c, y) {

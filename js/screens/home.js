@@ -9,7 +9,7 @@ export const openGame = (p) => p.game && !openMatch(G.boards, p.game).winner;
 
 export function home() {
   const p = player(), other = zh() ? 'en' : 'zh';
-  const big = (label, sub, cls, onclick, off) => h('button', { type: 'button', class: `door ${cls}`, onclick, disabled: off }, h('strong', { raw: true }, t(label)), h('span', {}, t(sub)));
+  const big = (label, sub, cls, onclick) => h('button', { type: 'button', class: `door ${cls}`, onclick }, h('strong', { raw: true }, t(label)), h('span', {}, t(sub)));
   return screen('home', 'home',
     h('div', { class: 'top' },
       h('button', { type: 'button', class: 'pill who', onclick: () => go('players') }, img(animal(p.animal).picture), h('span', { raw: true, class: 'name' }, playerName(p))),
@@ -20,6 +20,6 @@ export function home() {
       h('div', { raw: true, lang: other === 'en' ? 'en' : 'zh-Hant' }, extra.title[other])),
     h('div', { class: 'parade' }, [8, 7, 6, 5, 4, 3, 2, 1].map((r) => piece(r > 4 ? 'b' : 'r', r))),
     h('div', { class: 'doors' },
-      big('Learn', 'One new rule at a time', 'gold', () => {}, true), // Phase 3
+      big('Learn', 'One new rule at a time', 'gold', () => go('path')),
       big('Play', 'With family or KiKi', '', () => go(openGame(p) ? 'game' : 'setup'))));
 }

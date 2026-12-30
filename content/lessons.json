@@ -1,0 +1,18 @@
+[
+ { "id": "walk", "animal": 3, "name": "One step", "title": "One step at a time", "rule": "Move one step: up, down, left or right.",
+   "first": "Help the dog walk to the red den. Tap a glowing square.", "done": "You did it! The dog is in the den. That is how you win.",
+   "goal": [4, 0], "start": [["b", 3, 1, 3]], "board": { "picture": "walk.webp", "cols": 5, "rows": 4, "river": [], "traps": {}, "dens": { "4,0": "r" } } },
+ { "id": "stronger", "animal": 6, "name": "Who is stronger?", "title": "Who is stronger?", "rule": "A bigger number catches a smaller one. The same number can catch too." },
+ { "id": "mini", "animal": 7, "name": "First little game", "title": "First little game", "game": "little" },
+ { "id": "rat", "animal": 1, "name": "Brave little rat", "title": "Brave little rat", "special": true, "rule": "One small animal can catch the elephant.", "choices": [7, 5, 2, 1] },
+ { "id": "trap", "animal": 2, "name": "Traps", "title": "Caught in a trap", "rule": "In a trap, an animal has no strength.",
+   "first": "The elephant is stuck in your trap. Look, its number is 0! Tap it with your cat.", "done": "Great! Even a small cat can catch a big elephant in a trap.",
+   "goal": [2, 1], "start": [["b", 2, 2, 2], ["r", 8, 2, 1]], "board": { "picture": "trap.webp", "cols": 5, "rows": 3, "river": [], "traps": { "1,0": "b", "3,0": "b", "2,1": "b" }, "dens": { "2,0": "b" } } },
+ { "id": "swim", "animal": 1, "name": "The rat swims", "title": "The rat can swim", "rule": "The rat can go into the river.",
+   "first": "Only the rat can swim. Take it across the river to the gold square.", "done": "Well done! The rat swam across the river.",
+   "goal": [4, 1], "needs": "swim", "start": [["b", 1, 1, 1]], "board": { "picture": "jump.webp", "cols": 6, "rows": 4, "river": ["2,0", "2,1", "2,2", "3,0", "3,1", "3,2"], "traps": {}, "dens": {} } },
+ { "id": "jump", "animal": 7, "name": "River jump", "title": "Lion and tiger jump", "rule": "The lion and the tiger jump over the river.",
+   "first": "The lion does not like water. Tap the far side and watch it jump!", "done": "Whoosh! If a rat is swimming in the way, the jump is blocked.",
+   "goal": [4, 1], "needs": "jump", "start": [["b", 7, 1, 1]], "board": { "picture": "jump.webp", "cols": 6, "rows": 4, "river": ["2,0", "2,1", "2,2", "3,0", "3,1", "3,2"], "traps": {}, "dens": {} } },
+ { "id": "game", "animal": 8, "name": "Big game", "title": "Big game", "game": "big" }
+]
