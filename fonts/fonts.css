@@ -1,0 +1,9 @@
+@font-face{font-family:'Baloo 2';font-weight:500;font-display:block;src:url(baloo2-500.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:600;font-display:block;src:url(baloo2-600.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:700;font-display:block;src:url(baloo2-700.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:800;font-display:block;src:url(baloo2-800.woff2) format('woff2')}
+@font-face{font-family:'Andika';font-weight:400;font-display:block;src:url(andika-400.woff2) format('woff2')}
+@font-face{font-family:'Andika';font-weight:700;font-display:block;src:url(andika-700.woff2) format('woff2')}
+@font-face{font-family:'Huninn';font-weight:400;font-display:block;src:url(huninn-small.woff2) format('woff2')}
+/* The whole font, 2 MB. Only for typed names: the browser loads it when a name needs a character that the small file lacks. */
+@font-face{font-family:'Huninn Full';font-weight:400;font-display:block;src:url(huninn-full.woff2) format('woff2')}

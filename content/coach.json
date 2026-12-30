@@ -1,0 +1,153 @@
+{
+ "about": "Lines for the screens after a game. {a} = the player's animal, {e} = the other side's animal. English names are in lower case. Use the first line, from the top, whose test is true. Never show a line that is not true for this game. 'lessons' holds the line shown after 'You learned:' on the Lesson finished screen. 'result' holds the line under the title of each result screen.",
+ "lost": [
+  {
+   "id": "couldWin",
+   "when": "On one of the last 6 blue turns, a blue animal could have walked into the red den.",
+   "en": "Your {a} was next to the red den. It could walk in and win!",
+   "zh": "你的{a}就在紅色的獸穴旁邊，走進去就贏了！"
+  },
+  {
+   "id": "trap",
+   "when": "On one of the last 6 blue turns, a red animal stood in a blue trap and a blue animal could catch it.",
+   "en": "The {e} stood in your trap, so its number was 0. Your {a} could catch it!",
+   "zh": "{e}站在你的陷阱裡，數字是 0。你的{a}可以吃掉牠！"
+  },
+  {
+   "id": "catch",
+   "when": "On one of the last 6 blue turns, blue could catch the animal that later walked into the blue den.",
+   "en": "The {e} was on its way to your den. Your {a} could catch it!",
+   "zh": "{e}正要走到你的獸穴。你的{a}可以吃掉牠！"
+  },
+  {
+   "id": "elephant",
+   "when": "On one of the last 6 blue turns, the blue rat could catch the red elephant.",
+   "en": "The elephant was next to your rat. Your rat could catch it!",
+   "zh": "大象就在你的老鼠旁邊。你的老鼠可以吃掉牠！"
+  },
+  {
+   "id": "block",
+   "when": "None of the above. Show the board 3 blue turns before the end, or the start if the game was shorter.",
+   "en": "Try again from here. Watch your den and your traps.",
+   "zh": "從這裡再試一次。記得看好你的獸穴和陷阱。"
+  }
+ ],
+ "won": [
+  {
+   "id": "jump",
+   "when": "The blue lion or tiger jumped over the river.",
+   "en": "Your {a} jumped over the river.",
+   "zh": "你的{a}跳過小河了。"
+  },
+  {
+   "id": "elephant",
+   "when": "The blue rat caught the red elephant.",
+   "en": "Your little rat caught the big elephant!",
+   "zh": "你的小老鼠吃掉了大象！"
+  },
+  {
+   "id": "trap",
+   "when": "Blue caught an animal in a blue trap.",
+   "en": "You used your trap to catch the {e}.",
+   "zh": "你用陷阱抓到了{e}。"
+  },
+  {
+   "id": "swim",
+   "when": "The blue rat swam in the river.",
+   "en": "Your rat swam in the river.",
+   "zh": "你的老鼠在小河裡游泳了。"
+  },
+  {
+   "id": "catch",
+   "when": "Blue caught at least one animal.",
+   "en": "Your {a} caught the {e}.",
+   "zh": "你的{a}吃掉了{e}。"
+  },
+  {
+   "id": "walk",
+   "when": "None of the above.",
+   "en": "You found a way to the den.",
+   "zh": "你找到走進獸穴的路了。"
+  }
+ ],
+ "result": {
+  "blueDen": [
+   "Your {a} walked into the red den.",
+   "你的{a}走進紅色的獸穴了。"
+  ],
+  "blueAll": [
+   "You caught every red animal.",
+   "你把紅隊的動物都吃掉了。"
+  ],
+  "redDen": [
+   "KiKi got to your den this time",
+   "這次琪琪先走進你的獸穴"
+  ],
+  "redAll": [
+   "KiKi caught all your animals this time",
+   "這次琪琪把你的動物都吃掉了"
+  ],
+  "redStuck": [
+   "Your animals could not move this time",
+   "這次你的動物沒有路可以走了"
+  ],
+  "blueStuck": [
+   "KiKi's animals cannot move.",
+   "琪琪的動物沒有路可以走了。"
+  ],
+  "twoDen": [
+   "The {color} {a} walked into the {other} den.",
+   "{color}隊的{a}走進{other}色的獸穴了。"
+  ],
+  "twoAll": [
+   "{Color} caught every animal.",
+   "{color}隊把對方的動物都吃掉了。"
+  ],
+  "twoStuck": [
+   "{Other} cannot move.",
+   "{other}隊沒有路可以走了。"
+  ]
+ },
+ "lessons": [
+  {
+   "id": "walk",
+   "en": "Animals walk one step at a time.",
+   "zh": "動物一次走一步。"
+  },
+  {
+   "id": "stronger",
+   "en": "A bigger number catches a smaller one.",
+   "zh": "大數字可以吃小數字。"
+  },
+  {
+   "id": "mini",
+   "en": "Walk into the other den to win.",
+   "zh": "走進對方的獸穴就贏了。"
+  },
+  {
+   "id": "rat",
+   "en": "The rat can catch the elephant.",
+   "zh": "老鼠可以吃大象。"
+  },
+  {
+   "id": "trap",
+   "en": "In a trap, an animal has no strength.",
+   "zh": "動物在陷阱裡，就沒有力量了。"
+  },
+  {
+   "id": "swim",
+   "en": "Only the rat can swim.",
+   "zh": "只有老鼠會游泳。"
+  },
+  {
+   "id": "jump",
+   "en": "The lion and the tiger jump over the river.",
+   "zh": "獅子和老虎會跳過小河。"
+  },
+  {
+   "id": "game",
+   "en": "You know every rule now!",
+   "zh": "你學會所有的規則了！"
+  }
+ ]
+}
