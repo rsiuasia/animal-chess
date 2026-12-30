@@ -2,6 +2,8 @@ import { load, player, data } from './store.js';
 import { loadContent, t, zh, extra } from './i18n.js';
 import { register, go, refresh } from './router.js';
 import { initVoice, showSpeakers } from './voice.js';
+import { initSound } from './sound.js';
+import { openNewest, keepOffline } from './offline.js';
 import { h } from './ui.js';
 import { home } from './screens/home.js';
 import { players, newPlayer } from './screens/players.js';
@@ -38,13 +40,17 @@ function onResize() {
 }
 
 load(); layout();
+await openNewest();
 await loadContent();
 await Promise.all(['500 20px "Baloo 2"', '700 20px "Baloo 2"', '800 20px "Baloo 2"', '20px Andika'].map((f) => document.fonts.load(f)).concat(document.fonts.load('20px Huninn', extra.title.zh)));
 register({ home, players, newPlayer, gate, settings, setup, game, result, path, lesson, done, animals, bye });
-initVoice();
+initVoice(); initSound();
+addEventListener('touchstart', () => {}, { passive: true }); // without this, iOS does not show that a button is pressed
 addEventListener('language', () => { setLanguage(); refresh(); });
 addEventListener('resize', onResize);
 addEventListener('focusout', () => setTimeout(onResize, 300));
 for (const e of ['gesturestart', 'contextmenu', 'dblclick', 'dragstart']) addEventListener(e, (ev) => { if (ev.target.tagName !== 'INPUT') ev.preventDefault(); }, { passive: false });
 setLanguage();
 go(player() ? 'home' : 'newPlayer');
+// Only now, so that it does not slow down the first screen
+if (document.readyState === 'complete') keepOffline(); else addEventListener('load', keepOffline);
