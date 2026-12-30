@@ -1,14 +1,22 @@
 // Uses the app the way a child does, in WebKit with real taps: first start, whole games, moves that are not allowed, undo, passcode, settings.
-import { webkit } from 'playwright'; import assert from 'node:assert/strict'; import { serve } from './serve.mjs';
+import { webkit } from 'playwright'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { serve } from './serve.mjs';
+const saved = JSON.parse(fs.readFileSync(new URL('../tests/big-games.json', import.meta.url)));
 const server = await serve(0), url = `http://127.0.0.1:${server.address().port}/`, browser = await webkit.launch(), errors = [];
-async function open([width, height]) {
+async function open([width, height], { quick = false, noWorker = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true }), page = await context.newPage();
+  if (quick) await page.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 1000 ? 60 : ms, ...a); }); // only KiKi's wait
+  if (noWorker) await page.addInitScript(() => { delete window.Worker; });
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text())); page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.status() >= 400 && errors.push('missing ' + r.url()));
   await page.goto(url); await page.waitForSelector('.screen');
   const P = {
     page, tap: (s) => page.locator(s).first().tap(), text: (s) => page.locator(s).first().evaluate((e) => e.textContent.replace(/\u200b/g, '')),
     label: (l) => page.getByRole('button', { name: l, exact: true }).first().tap(), sq: (c, y, cols = 5) => page.locator('.cell').nth(y * cols + c).tap(),
     save: () => page.evaluate(() => JSON.parse(localStorage.getItem('animal-chess'))), me: async () => { const d = await P.save(); return d.players.find((p) => p.id === d.current); }, on: (s) => page.waitForSelector(s, { timeout: 8000 }),
+    // Opens the app with this big game in progress
+    async start(moves, { lang = 'zh', level = 'easy', two = false } = {}) {
+      await P.label('儲存'); await page.evaluate(([moves, lang, level, two]) => { const d = JSON.parse(localStorage.getItem('animal-chess')); d.lang = lang; d.players[0].level = level; if (moves) d.players[0].game = { board: 'big', two, head: false, moves }; localStorage.setItem('animal-chess', JSON.stringify(d)); }, [moves, lang, level, two]);
+      await page.reload(); await P.on('.home'); await P.tap('.door:last-child');
+    },
     // The state of the game, worked out from the save
     match: () => page.evaluate(async () => { const m = await import('./js/match.js'), i = await import('./js/i18n.js'), d = JSON.parse(localStorage.getItem('animal-chess')), x = m.openMatch(i.game.boards, d.players.find((p) => p.id === d.current).game);
       return { turn: x.now.turn, winner: x.winner, how: x.how, n: x.moves.length, cols: x.board.cols, ps: x.now.ps, moves: x.R.allMoves(x.now.turn, x.now.ps).map(({ p, m }) => ({ c: p.c, y: p.y, r: p.r, to: [m.c, m.y], take: !!m.take })) }; }),
@@ -46,9 +54,30 @@ const jobs = {
     await P.sq(1, 3); await P.page.setViewportSize({ width: 1180, height: 820 }); await P.on('.col'); assert.equal(await P.page.locator('.spot.sel').count(), 1); await P.page.setViewportSize({ width: 844, height: 390 }); await P.page.locator('#turn').waitFor({ state: 'visible', timeout: 3000 }); await P.page.screenshot({ path: '.shots/play-turn.png' });
   },
 };
+const said = (P) => P.text('.message p');
+Object.assign(jobs, {
+  async 'river: blocked jump, reminders, big board'() {
+    const P = await open([390, 844]); await P.start(saved['open rat']); await P.on('.game');
+    const at = await P.page.evaluate(async () => { const m = await import('./js/match.js'), i = await import('./js/i18n.js'), d = JSON.parse(localStorage.getItem('animal-chess')), x = m.openMatch(i.game.boards, d.players[0].game);
+      for (const p of x.now.ps) if (p.s === 'b' && (p.r === 6 || p.r === 7)) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (x.R.wet(p.c + a, p.y + b) && x.why(p.id, p.c + a, p.y + b) === 'blocked') return [p.c, p.y, p.c + a, p.y + b]; });
+    const n = (await P.match()).n; await P.sq(at[0], at[1], 7); await P.sq(at[2], at[3], 7); assert.equal(await said(P), '有老鼠在中間游泳，現在不能跳過去。'); assert.equal((await P.match()).n, n); await P.page.waitForTimeout(500); await P.page.screenshot({ path: '.shots/play-blocked.png' });
+  },
+  async 'river: a real jump, then Undo'() {
+    const all = saved['won jump'], P = await open([1180, 820]); await P.start([], { lang: 'en' }); await P.on('.game');
+    const i = await P.page.evaluate(async (all) => { const m = await import('./js/match.js'), i = await import('./js/i18n.js'), x = m.openMatch(i.game.boards, { board: 'big', two: false, head: false, moves: all }); return x.moves.findIndex(({ p, m: q }) => p.s === 'b' && Math.abs(p.c - q.c) + Math.abs(p.y - q.y) > 1); }, all);
+    await P.page.evaluate((moves) => { const d = JSON.parse(localStorage.getItem('animal-chess')); d.players[0].game = { board: 'big', two: false, head: false, moves }; localStorage.setItem('animal-chess', JSON.stringify(d)); }, all.slice(0, i));
+    await P.page.reload(); await P.on('.home'); await P.tap('.door:last-child'); await P.on('.game');
+    const from = (await P.match()).ps.find((p) => p.id === all[i][0]); await P.sq(from.c, from.y, 7); await P.sq(all[i][1], all[i][2], 7); assert.equal(await P.page.locator('.spot.jump').count(), 1); await P.page.waitForTimeout(260); await P.page.screenshot({ path: '.shots/play-jump.png' });
+    assert.match(await said(P), /jump|caught/); assert.equal(P.page.workers().length, 1, 'KiKi thinks in a worker'); await P.page.waitForFunction(() => document.querySelector('.side.b.on')); assert.equal((await P.match()).n, i + 2);
+    await P.label('Undo'); assert.equal((await P.match()).n, i); const back = (await P.match()).ps.find((p) => p.id === all[i][0]); assert.deepEqual([back.c, back.y], [from.c, from.y]);
+  },
+  async 'KiKi still plays without a worker'() {
+    const P = await open([390, 844], { noWorker: true }); await P.start([], { level: 'hard' }); await P.on('.game'); await P.sq(0, 6, 7); const k = (await P.match()).moves.find((k) => k.c === 0 && k.y === 6); await P.sq(...k.to, 7); await P.page.waitForFunction(() => document.querySelector('.side.b.on')); assert.equal((await P.match()).n, 2);
+  },
+});
 // Whole games with taps. clever: takes a win when there is one. weak: walks up and down, so that KiKi wins
-const whole = (name, size, { two = false, big = false, head = false, clever = true, want }) => { jobs[name] = async () => {
-  const P = await open(size); await P.label('儲存'); await P.tap('.lang'); await P.tap('.door:last-child');
+const whole = (name, size, { two = false, big = false, head = false, clever = true, want, level }) => { jobs[name] = async () => {
+  const P = await open(size, { quick: big && !two }); if (level) await P.start(null, { lang: 'en', level }); else { await P.label('儲存'); await P.tap('.lang'); await P.tap('.door:last-child'); }
   if (two) await P.tap('.option >> nth=0'); if (big) await P.tap('.option >> nth=3'); if (head) await P.tap('.option >> nth=5'); await P.label('Start');
   let m, seen = 0;
   for (let i = 0; i < 260; i++) {
@@ -68,6 +97,8 @@ const whole = (name, size, { two = false, big = false, head = false, clever = tr
 }; };
 whole('KiKi, little board, iPhone', [390, 844], {}); whole('KiKi, little board, small iPhone, weak player', [375, 667], { clever: false }); whole('KiKi, little board, iPad, head start', [1180, 820], { head: true });
 whole('two players, little board, iPad', [1180, 820], { two: true }); whole('two players, little board, iPad upright', [820, 1180], { two: true }); whole('two players, big board, iPhone', [390, 844], { two: true, big: true });
+for (const level of ['easy', 'hard']) { whole(`KiKi ${level}, big board, iPhone`, [390, 844], { big: true, level }); whole(`KiKi ${level}, big board, iPad, weak player`, [1180, 820], { big: true, level, clever: false }); }
+whole('KiKi hard, big board, small iPhone, head start', [375, 667], { big: true, head: true, level: 'hard' }); whole('two players, big board, iPad', [1180, 820], { two: true, big: true });
 let bad = 0;
 await Promise.all(Object.entries(jobs).filter(([n]) => !only || n.includes(only)).map(async ([name, job]) => { try { console.log('ok  ', name, '-', (await job()) ?? ''); } catch (e) { bad++; console.log('FAIL', name, '-', e.message.slice(0, 700)); } }));
 if (errors.length) { bad++; console.log('Console:', [...new Set(errors)].join('\n')); }

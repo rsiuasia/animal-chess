@@ -9,6 +9,7 @@ const back = [[0, 0, 3], [3, 4, 1], [0, 1, 3], [3, 3, 1]], redWins = [[0, 0, 3],
 const caught = [[1, 2, 2], [4, 2, 2], [2, 3, 2], [3, 3, 2], [0, 1, 2], [4, 1, 2]];
 const SCREENS = [['Main', 'home'], ['players', 'players'], ['players6', 'players', null, 6], ['newplayer', 'newPlayer'], ['gate', 'gate'], ['settings', 'settings'], ['setup', 'setup'], ['mini', 'game', G([])], ['caught', 'game', G(caught)], ['two-game', 'game', G([[0, 0, 3]], { two: true })],
   ['game', 'game', G([], { board: 'big' })], ['win', 'result', G(win)], ['lose', 'result', G(lose)], ['lose-block', 'result', G(redWins)], ['two', 'result', G(win, { two: true })], ['two-red', 'result', G(redWins, { two: true })], ['draw', 'result', G([...back, ...back])], ['bye', 'bye']];
+for (const [k, moves] of Object.entries(JSON.parse(fs.readFileSync(new URL('../tests/big-games.json', import.meta.url))))) SCREENS.push([k.replace(' ', '-'), k.startsWith('open') ? 'game' : 'result', G(moves, { board: 'big' })]);
 const only = process.argv[2], problems = [];
 function look(lang) { // runs in the page
   const bad = [], W = innerWidth, H = innerHeight, vis = (e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden'; };
