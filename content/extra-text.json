@@ -1,5 +1,7 @@
 {
  "about": "Text that was not in the approved kit, in both languages, waiting for the owner's OK. 'text' works like ui-text.json: English to Chinese.",
+ "title": { "zh": "鬥獸棋", "en": "Animal Chess" },
+ "lostOnLittleBoard": { "about": "The line 'block' of coach.json for the little board, which has no traps", "en": "Try again from here. Watch your den.", "zh": "從這裡再試一次。記得看好你的獸穴。" },
  "languageNames": { "zh": "中文", "en": "English" },
  "colors": { "b": { "en": "blue", "zh": "藍" }, "r": { "en": "red", "zh": "紅" } },
  "words": ["可以吃掉", "吃掉", "大數字", "小數字", "陷阱裡", "草地上", "獸穴", "對岸", "琪琪", "藍隊", "紅隊", "過河", "可以吃", "變成 0", "吃掉牠", "去吃牠", "看牠", "帶牠", "一樣大", "也可以吃", "會游泳", "會跳過", "跳過去", "走法", "獅子", "老虎", "花豹", "野狼", "小狗", "小貓", "老鼠", "大象"],
