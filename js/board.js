@@ -54,6 +54,10 @@ export function makeBoard(match, { canDrag, onTap, onDrop, onPick }) {
         b.setAttribute('aria-label', T.cell(p ? T.piece(p.s === 'b', inText(p.r), R.strength(p)) : R.wet(c, y) ? T.river : R.denOf(c, y) ? T.den : T.square, c + 1, y + 1, !!m));
       }
     },
+    // Over the river in an arc. The way across is the normal move, only slower
+    jump(id) {
+      const box = pieces.get(id); box.classList.add('jump'); setTimeout(() => box.classList.remove('jump'), 700);
+    },
     // A move that is not allowed: the animal goes a little way and comes back
     refuse(p, c, y) {
       el.querySelector('.return')?.remove();

@@ -1,16 +1,16 @@
 import { h, img, screen, round, button, backBtn, homeBtn, exitBtn, speaker } from '../ui.js';
-import { t, M, game as G, pick, animal, animalName, inText, zh, seg } from '../i18n.js';
+import { t, M, game as G, extra, pick, animal, animalName, inText, zh, seg } from '../i18n.js';
 import { data, player, save } from '../store.js';
 import { go, isWide } from '../router.js';
 import { say } from '../voice.js';
 import { openMatch } from '../match.js';
 import { makeBoard } from '../board.js';
-import { kikiMove } from '../kiki.mjs';
+import { think } from '../think.js';
 
 let kept = null; // the chosen animal and the message, kept when the device is turned
 export function game({ again } = {}) {
   const p = player(), match = openMatch(G.boards, p.game), { R } = match, two = p.game.two, T = M();
-  let sel = again && kept ? kept.sel : null, timer = 0, gone = false;
+  let sel = again && kept ? kept.sel : null, timer = 0, gone = false, turnNo = 0;
   const first = p.game.board === 'big' ? t('Blue goes first. Tap a round blue animal.') : p.game.head ? T.pickB : t('Three animals each. Tap a round blue one.');
   let msg = again && kept ? kept.msg : !match.moves.length ? first : match.now.turn === 'b' ? T.turnB : two ? T.turnO : T.think;
 
@@ -47,14 +47,15 @@ export function game({ again } = {}) {
   function tryMove(id, c, y) {
     const q = match.now.ps.find((k) => k.id === id);
     if (match.legal(id).some((m) => m.c === c && m.y === y)) return play(id, c, y);
-    const why = R.why(q, c, y, match.now.ps), d = R.at(match.now.ps, c, y), line = T[why];
+    const why = match.why(id, c, y), d = R.at(match.now.ps, c, y), line = why === 'blocked' ? pick(extra.blockedJump) : T[why];
     board.refuse(q, c, y);
     show(why === 'own' ? line(q.s === 'b') : why === 'jumps' ? line(inText(q.r)) : why === 'weak' ? line(inText(q.r), q.r, inText(d.r), R.strength(d)) : line);
   }
   function play(id, c, y) {
-    const { p: q, m } = match.push(id, c, y), n = inText(q.r), w = match.winner, trap = match.board.traps[c + ',' + y];
+    const { p: q, m } = match.push(id, c, y), n = inText(q.r), w = match.winner, trap = match.board.traps[c + ',' + y],
+      far = Math.abs(q.c - c) + Math.abs(q.y - y) > 1;
+    if (far) board.jump(id);
     p.game = match.save(); save(); sel = null; update();
-    const far = Math.abs(q.c - c) + Math.abs(q.y - y) > 1;
     show(w === 'draw' ? T.draw : w && match.how === 'stuck' ? T.stuck(w === 'b') : w ? T.win(w === 'b', match.how === 'den', n)
       : m.take ? T.take(n, q.r, inText(m.take.r), m.take.r, trap === q.s) : far ? T.jump(n) : trap && trap !== q.s ? T.inTrap(n)
       : match.now.turn === 'b' ? T.turnB : two ? T.turnO : T.think);
@@ -63,11 +64,14 @@ export function game({ again } = {}) {
   function next() {
     clearTimeout(timer);
     if (match.winner) timer = setTimeout(() => go('result'), 2000);
-    else if (!two && match.now.turn === 'r') timer = setTimeout(() => { const k = kikiMove(R, match.now.ps, { side: 'r', level: p.level, seen: match.keys }); if (k && !gone) play(k.p.id, k.m.c, k.m.y); }, 1000);
+    else if (!two && match.now.turn === 'r') {
+      const n = ++turnNo, move = think(match, p.level); // she thinks while she waits
+      timer = setTimeout(async () => { const k = await move; if (k && !gone && n === turnNo) play(...k); }, 1000);
+    }
   }
   function undo() {
     if (match.winner || !match.undo()) return;
-    clearTimeout(timer); p.game = match.save(); save(); sel = null; update(); show(T.undo); next();
+    clearTimeout(timer); turnNo++; p.game = match.save(); save(); sel = null; update(); show(T.undo); next();
   }
 
   const little = p.game.board === 'little', wide = isWide();
