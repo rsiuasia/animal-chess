@@ -6,7 +6,7 @@ async function open([width, height], { quick = false, noWorker = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true }), page = await context.newPage();
   if (quick) await page.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 1000 ? 60 : ms, ...a); }); // only KiKi's wait
   if (noWorker) await page.addInitScript(() => { delete window.Worker; });
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text())); page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.status() >= 400 && errors.push('missing ' + r.url()));
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.text())); page.on('crash', () => errors.push('page crashed')); page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.status() >= 400 && errors.push('missing ' + r.url()));
   await page.goto(url); await page.waitForSelector('.screen');
   const P = {
     page, tap: (s) => page.locator(s).first().tap(), text: (s) => page.locator(s).first().evaluate((e) => e.textContent.replace(/\u200b/g, '')),
@@ -67,14 +67,56 @@ Object.assign(jobs, {
     const i = await P.page.evaluate(async (all) => { const m = await import('./js/match.js'), i = await import('./js/i18n.js'), x = m.openMatch(i.game.boards, { board: 'big', two: false, head: false, moves: all }); return x.moves.findIndex(({ p, m: q }) => p.s === 'b' && Math.abs(p.c - q.c) + Math.abs(p.y - q.y) > 1); }, all);
     await P.page.evaluate((moves) => { const d = JSON.parse(localStorage.getItem('animal-chess')); d.players[0].game = { board: 'big', two: false, head: false, moves }; localStorage.setItem('animal-chess', JSON.stringify(d)); }, all.slice(0, i));
     await P.page.reload(); await P.on('.home'); await P.tap('.door:last-child'); await P.on('.game');
-    const from = (await P.match()).ps.find((p) => p.id === all[i][0]); await P.sq(from.c, from.y, 7); await P.sq(all[i][1], all[i][2], 7); assert.equal(await P.page.locator('.spot.jump').count(), 1); await P.page.waitForTimeout(260); await P.page.screenshot({ path: '.shots/play-jump.png' });
-    assert.match(await said(P), /jump|caught/); assert.equal(P.page.workers().length, 1, 'KiKi thinks in a worker'); await P.page.waitForFunction(() => document.querySelector('.side.b.on')); assert.equal((await P.match()).n, i + 2);
+    const from = (await P.match()).ps.find((p) => p.id === all[i][0]); await P.sq(from.c, from.y, 7); await P.sq(all[i][1], all[i][2], 7); const heard = await said(P); assert.match(heard, /jump|catch/); assert.equal(await P.page.locator('.spot.jump').count(), 1); await P.page.waitForTimeout(260); await P.page.screenshot({ path: '.shots/play-jump.png' });
+    assert.equal(P.page.workers().length, 1, 'KiKi thinks in a worker'); await P.page.waitForFunction(() => document.querySelector('.side.b.on')); assert.equal((await P.match()).n, i + 2);
     await P.label('Undo'); assert.equal((await P.match()).n, i); const back = (await P.match()).ps.find((p) => p.id === all[i][0]); assert.deepEqual([back.c, back.y], [from.c, from.y]);
   },
   async 'KiKi still plays without a worker'() {
     const P = await open([390, 844], { noWorker: true }); await P.start([], { level: 'hard' }); await P.on('.game'); await P.sq(0, 6, 7); const k = (await P.match()).moves.find((k) => k.c === 0 && k.y === 6); await P.sq(...k.to, 7); await P.page.waitForFunction(() => document.querySelector('.side.b.on')); assert.equal((await P.match()).n, 2);
   },
 });
+const stops = (P) => P.page.locator('.stop').evaluateAll((l) => l.map((e) => ['done', 'next', 'open', 'later'].find((c) => e.classList.contains(c))).join(' '));
+const gold = (P) => P.page.getByRole('button', { name: 'Next', exact: true });
+const learned = async (P, words) => { await P.on('.done'); assert.match(await P.text('.cheer p'), words); };
+// Plays the game of lesson 3 or 8 to its end, and goes on to Lesson finished
+async function lessonGame(P, clever) {
+  let m; for (let i = 0; i < 200; i++) {
+    m = await P.page.evaluate(async () => { const M = await import('./js/match.js'), i = await import('./js/i18n.js'), d = JSON.parse(localStorage.getItem('animal-chess')).players[0], id = d.progress.mini ? 'mini' : 'game', x = M.openMatch(i.game.boards, d.progress[id]); return { winner: x.winner, turn: x.now.turn, n: x.moves.length, cols: x.board.cols, moves: x.R.allMoves('b', x.now.ps).map(({ p, m }) => [p.c, p.y, m.c, m.y, !!m.take]) }; });
+    if (m.winner) break; if (m.turn === 'r') { await P.page.waitForFunction((n) => { const p = JSON.parse(localStorage.getItem('animal-chess')).players[0].progress; return (p.mini ?? p.game).moves.length > n; }, m.n, { polling: 40, timeout: 8000 }); continue; }
+    const den = (m.cols - 1) / 2, d = (c, y) => Math.abs(c - den) + y, v = (k) => (clever ? (d(k[2], k[3]) === 0 ? 100 : 0) + (k[4] ? 5 : 0) + 2 * (d(k[0], k[1]) - d(k[2], k[3])) : 0) + Math.random() * 3, k = m.moves.map((k) => [v(k), k]).sort((a, b) => b[0] - a[0])[0][1];
+    await P.sq(k[0], k[1], m.cols); await P.sq(k[2], k[3], m.cols);
+  }
+  assert.ok(m.winner); await P.page.waitForSelector('.end,.lose', { timeout: 5000 }); return m.winner;
+}
+const lessons = (name, size, quick) => { jobs[name] = async () => {
+  const P = await open(size, { quick }), page = P.page; await P.label('儲存'); await P.tap('.lang'); await P.tap('.door:first-child'); await P.on('.path'); assert.equal(await stops(P), 'next' + ' later'.repeat(7)); assert.equal(await page.locator('.stop:disabled').count(), 7);
+  // 1. With a step too far, and leaving in the middle
+  await P.tap('.n1'); await P.on('.walk'); assert.equal(await gold(P).isDisabled(), true); await P.sq(4, 0); assert.match(await said(P), /One step only/); await P.sq(1, 2); assert.match(await said(P), /Keep going/); await P.label('Back'); await P.tap('.n1'); assert.equal((await P.me()).progress.walk.length, 1);
+  await page.reload(); await P.on('.home'); await P.tap('.door:first-child'); await P.tap('.n1'); for (const q of [[1, 1], [1, 0], [2, 0], [3, 0]]) await P.sq(...q); assert.equal(await gold(P).isDisabled(), true); await P.sq(4, 0); assert.match(await said(P), /You did it/); await P.label('Again'); assert.equal(await page.locator('.cell.go').count(), 3);
+  for (const q of [[1, 2], [1, 1], [1, 0], [2, 0], [3, 0], [4, 0]]) await P.sq(...q); await P.label('Next'); await learned(P, /animals walk one step/);
+  // 2. A wrong answer costs nothing
+  await P.label('Next lesson'); await P.on('.stronger');
+  for (let i = 0; i < 5; i++) { const n = await page.locator('.one b').allTextContents(), hi = n[0] > n[1] ? 0 : 1; await page.locator('.one').nth(1 - hi).tap(); assert.match(await said(P), /Which one is bigger/); assert.equal(await gold(P).isDisabled(), true); if (i === 2) { await P.label('Back'); await P.tap('.n2'); assert.deepEqual(await page.locator('.one b').allTextContents(), n); } await page.locator('.one').nth(hi).tap(); assert.match(await said(P), /^Yes!/); assert.equal(await page.locator('.five .on').count(), i + 1); await P.label('Next'); }
+  await learned(P, /a bigger number/); await P.label('Do it again'); await P.on('.stronger'); assert.equal(await page.locator('.five .on').count(), 0); await P.label('Back'); assert.equal(await stops(P), 'done done next' + ' later'.repeat(5));
+  // 3. "?" goes to the animals and back to the same game. The game of Play is another one
+  await P.tap('.n3'); await P.on('.game'); assert.match(await P.text('.title'), /First little game/); await P.sq(1, 3); await P.sq(0, 3); await page.waitForFunction(() => document.querySelector('.side.b.on')); await P.tap('.round.help'); await P.on('.animals'); await P.tap('.step >> nth=0'); assert.match(await P.text('.info'), /Elephant象/); await P.label('Back'); await P.on('.game'); assert.equal((await P.me()).progress.mini.moves.length, 2); assert.equal((await P.me()).game, null);
+  await P.label('Undo'); const w = await lessonGame(P, true); if (w === 'r') assert.equal(await page.getByRole('button', { name: 'Try again from here' }).count(), 1); await P.label('Next'); await learned(P, /walk into the other den/);
+  // 4.
+  await P.label('Next lesson'); await P.on('.rat'); await P.tap('.four .one >> nth=0'); assert.match(await said(P), /Lion 7 is smaller than 8/); await P.tap('.four .one >> nth=3'); assert.match(await said(P), /brave little rat/); await P.label('Next'); await learned(P, /the rat can catch the elephant/);
+  // 5.
+  await P.label('Next lesson'); await P.on('.trap'); assert.equal(await page.locator('.spot.weak').count(), 1); await P.sq(1, 2); await P.sq(1, 1); await P.sq(1, 0); await P.sq(2, 0); assert.match(await said(P), /your own den/); await P.sq(1, 1); await P.sq(2, 1); assert.match(await said(P), /small cat/); await P.label('Next'); await learned(P, /no strength/);
+  // 6. Around the river first: that is not swimming
+  await P.label('Next lesson'); await P.on('.swim'); for (const q of [[1, 2], [1, 3], [2, 3], [3, 3], [4, 3], [4, 2], [4, 1]]) await P.sq(...q, 6); assert.equal(await gold(P).isDisabled(), true); assert.match(await said(P), /Only the rat can swim/); await P.label('Again'); for (const q of [[2, 1], [3, 1], [4, 1]]) await P.sq(...q, 6); assert.match(await said(P), /swam across/); await P.label('Next'); await learned(P, /only the rat can swim/);
+  // 7. With a drag
+  await P.label('Next lesson'); await P.on('.jump'); await P.sq(2, 1, 6); assert.match(await said(P), /jumps right over/); const box = (n) => page.locator('.cell').nth(n).boundingBox(), a = await box(7), b = await box(10); await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.up(); assert.match(await said(P), /Whoosh/); await P.label('Next'); await learned(P, /jump over the river/);
+  // 8. The big game, then the end of the path
+  await P.label('Next lesson'); await P.on('.game'); assert.equal(await page.locator('.cell').count(), 63); const z = await lessonGame(P, quick !== 'weak'); await P.label('Next'); await P.on('.done'); assert.equal(await P.text('.cheer p'), 'You know every rule now!'); await P.label('Play again'); await P.on('.setup');
+  await P.label('Home'); await P.tap('.door:first-child'); assert.equal(await stops(P), 'done' + ' done'.repeat(7)); assert.match(await P.text('.title p'), /8 of 8/); assert.deepEqual((await P.me()).progress.game, undefined);
+  // Start lessons again, and Open all lessons
+  await P.label('Home'); await P.tap('.gear'); for (const n of '2027') await P.label(n); await P.label('Clear'); await P.label('Clear'); await page.getByRole('switch', { name: 'Open all lessons' }).tap(); await P.label('Back'); await P.tap('.door:first-child'); assert.equal(await stops(P), 'next' + ' open'.repeat(7)); await P.tap('.n7'); await P.on('.jump');
+  return `little game: ${w}, big game: ${z}`;
+}; };
+lessons('lessons, iPhone', [390, 844], 'weak'); lessons('lessons, small iPhone', [375, 667], true); lessons('lessons, iPad', [1180, 820], true); lessons('lessons, iPad upright', [820, 1180], true);
 // Whole games with taps. clever: takes a win when there is one. weak: walks up and down, so that KiKi wins
 const whole = (name, size, { two = false, big = false, head = false, clever = true, want, level }) => { jobs[name] = async () => {
   const P = await open(size, { quick: big && !two }); if (level) await P.start(null, { lang: 'en', level }); else { await P.label('儲存'); await P.tap('.lang'); await P.tap('.door:last-child'); }
@@ -100,6 +142,8 @@ whole('two players, little board, iPad', [1180, 820], { two: true }); whole('two
 for (const level of ['easy', 'hard']) { whole(`KiKi ${level}, big board, iPhone`, [390, 844], { big: true, level }); whole(`KiKi ${level}, big board, iPad, weak player`, [1180, 820], { big: true, level, clever: false }); }
 whole('KiKi hard, big board, small iPhone, head start', [375, 667], { big: true, head: true, level: 'hard' }); whole('two players, big board, iPad', [1180, 820], { two: true, big: true });
 let bad = 0;
-await Promise.all(Object.entries(jobs).filter(([n]) => !only || n.includes(only)).map(async ([name, job]) => { try { console.log('ok  ', name, '-', (await job()) ?? ''); } catch (e) { bad++; console.log('FAIL', name, '-', e.message.slice(0, 700)); } }));
+// Seven at a time: with all at once the browser itself stalls. The long ones first
+const todo = Object.entries(jobs).filter(([n]) => !only || n.includes(only)).sort(([a], [b]) => /lessons|weak|two players, big/.test(b) - /lessons|weak|two players, big/.test(a));
+await Promise.all(Array.from({ length: 7 }, async () => { while (todo.length) { const [name, job] = todo.shift(); try { console.log('ok  ', name, '-', (await job()) ?? ''); } catch (e) { bad++; console.log('FAIL', name, '-', e.message.slice(0, 700)); } } }));
 if (errors.length) { bad++; console.log('Console:', [...new Set(errors)].join('\n')); }
 await browser.close(); server.close(); process.exitCode = bad ? 1 : 0;
