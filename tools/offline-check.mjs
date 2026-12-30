@@ -9,7 +9,8 @@ await Promise.all([webkit, chromium].map(async (type) => {
     const browser = await type.launch(), context = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true }), errors = []; let page;
     const open = async () => { await page?.close(); page = await context.newPage(); page.setDefaultTimeout(10000); page.on('pageerror', (e) => errors.push(e.message)); await page.goto(`http://127.0.0.1:${port}/`); await page.waitForSelector('.screen'); };
     const label = (l) => page.getByRole('button', { name: l, exact: true }).first().tap(), names = () => page.evaluate(() => caches.keys());
-    const stored = (v) => page.waitForFunction(async (v) => { const r = await navigator.serviceWorker.getRegistration(), w = r?.waiting ?? r?.active; return w?.scriptURL.endsWith('v=' + v) && (r.waiting || w.state === 'activated'); }, v);
+    // Asks again and again: waitForFunction does not wait for the answer of an async function in every browser
+    const stored = async (v) => { for (let i = 0; i < 60; i++) { if (await page.evaluate(async (v) => { const r = await navigator.serviceWorker.getRegistration(), w = r?.waiting ?? r?.active; return !!w?.scriptURL.endsWith('v=' + v) && (!!r.waiting || w.state === 'activated'); }, v)) return; await page.waitForTimeout(250); } throw new Error('not stored: ' + v); };
     const version = JSON.parse(fs.readFileSync(path.join(root, 'version.json'))).version;
     await open(); await label('儲存'); await stored(version); assert.deepEqual(await names(), ['animal-chess-' + version]);
     await stop(); await open(); await page.waitForSelector('.home'); // no internet from here
