@@ -5,7 +5,7 @@
  "blockedJump": { "about": "A lion or tiger wants to jump, but a rat swims in the way", "en": "A rat is swimming in the way, so the jump is blocked.", "zh": "有老鼠在中間游泳，現在不能跳過去。" },
  "languageNames": { "zh": "中文", "en": "English" },
  "colors": { "b": { "en": "blue", "zh": "藍" }, "r": { "en": "red", "zh": "紅" } },
- "words": ["可以吃掉", "吃掉", "大數字", "小數字", "陷阱裡", "草地上", "獸穴", "對岸", "琪琪", "藍隊", "紅隊", "過河", "可以吃", "變成 0", "吃掉牠", "去吃牠", "看牠", "帶牠", "一樣大", "也可以吃", "會游泳", "會跳過", "跳過去", "走法", "獅子", "老虎", "花豹", "野狼", "小狗", "小貓", "老鼠", "大象"],
+ "words": ["星星", "徽章", "過關了", "下一關", "闖關", "可以吃掉", "吃掉", "大數字", "小數字", "陷阱裡", "草地上", "獸穴", "對岸", "琪琪", "藍隊", "紅隊", "過河", "可以吃", "變成 0", "吃掉牠", "去吃牠", "看牠", "帶牠", "一樣大", "也可以吃", "會游泳", "會跳過", "跳過去", "走法", "獅子", "老虎", "花豹", "野狼", "小狗", "小貓", "老鼠", "大象"],
  "text": {
   "finished": "已完成",
   "start here": "從這裡開始",
@@ -13,6 +13,20 @@
   "Delete": "刪除",
   "They play without this one": "對方少這一隻",
   "Caught": "吃掉了",
-  "Walk into the other den to win": "走進對方的獸穴就贏了"
+  "Walk into the other den to win": "走進對方的獸穴就贏了",
+  "Levels": "闖關",
+  "Win stars against KiKi": "和琪琪比賽，收集星星",
+  "Level {n}": "第 {n} 關",
+  "{n} of 5 stars": "{n} 顆星星，共 5 顆",
+  "{n} of 100 stars": "{n} 顆星星，共 100 顆",
+  "Level {n}. Win to get a star! Tap a round blue animal.": "第 {n} 關。贏了就有一顆星星！點一隻圓形的藍隊動物。",
+  "Next round": "下一場",
+  "Next level": "下一關",
+  "Level {n} finished!": "第 {n} 關過關了！",
+  "You won the {animal} badge!": "你得到{animal}徽章了！",
+  "You finished all 20 levels!": "你 20 關全部過關了！",
+  "Help in the levels": "闖關時幫忙",
+  "KiKi plays easier after 3 lost games, until a win": "連輸 3 場以後，琪琪會變簡單，直到贏一場",
+  "Only in a new game, not in the levels": "只用在新比賽，闖關不算"
  }
 }

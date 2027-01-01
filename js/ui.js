@@ -42,6 +42,11 @@ export function header(title, sub, back, { nav = true } = {}) {
 // The same for a lesson. On a tall screen the buttons and the title are two parts, so that the space is shared out
 export const parts = (title, sub, back) => (isWide() ? [header(title, sub, back)] : [h('div', { class: 'top' }, backBtn(back), homeBtn(), h('i', { class: 'space' }), exitBtn()), h('div', { class: 'title' }, h('h1', {}, title), h('p', {}, sub))]);
 
+// A row of stars, the first n of them gold
+export const stars = (n, all) => h('span', { class: 'stars', 'aria-hidden': 'true' }, Array.from({ length: all }, (_, i) => {
+  const s = svg('<path d="M16 3l4 8.6 9.3 1.1-6.9 6.4 1.9 9.3L16 23.7 7.7 28.4l1.9-9.3L2.7 12.7 12 11.6Z" stroke-width="2.6"/>'); if (i < n) s.classList.add('on'); return s;
+}));
+
 // A round blue or square red piece. n: the number on the badge, or null for none. The size is the font size
 export function piece(s, r, { n = null, size, label = true } = {}) {
   return h('div', { class: `piece ${s}`, style: size ? `font-size:${size / 10}rem` : null, ...(label ? { role: 'img', 'aria-label': M().piece(s === 'b', animalName(r), n ?? r) } : { 'aria-hidden': 'true' }) },

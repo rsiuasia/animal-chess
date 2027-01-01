@@ -13,6 +13,7 @@ import { setup } from './screens/setup.js';
 import { game } from './screens/game.js';
 import { result } from './screens/results.js';
 import { path, lesson, done } from './screens/lessons.js';
+import { levels } from './screens/levels.js';
 import { animals } from './screens/animals.js';
 import { bye } from './screens/bye.js';
 
@@ -43,7 +44,7 @@ load(); layout();
 await openNewest();
 await loadContent();
 await Promise.all(['500 20px "Baloo 2"', '700 20px "Baloo 2"', '800 20px "Baloo 2"', '20px Andika'].map((f) => document.fonts.load(f)).concat(document.fonts.load('20px Huninn', extra.title.zh)));
-register({ home, players, newPlayer, gate, settings, setup, game, result, path, lesson, done, animals, bye });
+register({ home, players, newPlayer, gate, settings, setup, game, result, path, lesson, done, levels, animals, bye });
 initVoice(); initSound();
 addEventListener('touchstart', () => {}, { passive: true }); // without this, iOS does not show that a button is pressed
 addEventListener('language', () => { setLanguage(); refresh(); });

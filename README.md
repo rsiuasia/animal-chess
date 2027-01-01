@@ -6,6 +6,7 @@ A browser game for children who have never played chess. They play against a rab
 
 - Eight short lessons, one new rule at a time
 - A little board for the first games, and the big board with the river, traps and dens
+- 20 levels against KiKi, from very easy to hard. Five wins open the next level; a lost game never takes a star away
 - Against KiKi (Easy or Harder), or two players on one device
 - Reads every message aloud, with soft sound effects. Both can be turned off
 

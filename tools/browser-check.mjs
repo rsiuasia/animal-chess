@@ -17,6 +17,12 @@ L('walk'); L('walk', [[1, 2], [1, 1], [1, 0], [2, 0], [3, 0], [4, 0]], 'walk-end
 const pairs = [[6, 3], [2, 5], [4, 7], [8, 7], [5, 4]]; L('stronger', { pairs, i: 0, pick: 0 }); L('stronger', { pairs, i: 0, pick: 3 }, 'stronger-wrong'); L('stronger', { pairs, i: 3, pick: 8 }, 'stronger-end'); L('rat'); L('rat', { pick: 5 }, 'rat-wrong'); L('rat', { pick: 1 }, 'rat-end');
 const LG = (name, route, id, game) => SCREENS.push([name, route, { [id]: game }, null, { lesson: id }]);
 LG('lesson-mini', 'game', 'mini', G([])); LG('lesson-game', 'game', 'game', G([], { board: 'big' })); LG('lesson-win', 'result', 'mini', G(win)); LG('lesson-lose', 'result', 'mini', G(lose)); LG('lesson-draw', 'result', 'mini', G([...back, ...back]));
+// The levels: [name, screen, journey]
+const J = (name, route, stars, game, losses = 0) => SCREENS.push([name, route, { stars, losses, help: true, game: game && { two: false, head: false, board: 'little', ...game } }, null, { journey: true }]);
+const upTo = (n, last) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, i + 1 === n ? last : 5]));
+J('levels-none', 'levels', {}); J('levels', 'levels', upTo(8, 3)); J('levels-all', 'levels', upTo(20, 5)); J('level-little', 'game', {}, { level: 2, moves: [] }); J('level-big', 'game', upTo(11, 5), { level: 12, board: 'big', moves: [] });
+J('level-win', 'result', { 1: 2 }, { level: 1, moves: win, star: 2 }); J('level-done', 'result', upTo(5, 5), { level: 5, moves: win, star: 5 }); J('level-badge', 'result', upTo(19, 5), { level: 19, moves: win, star: 5 }); J('level-last', 'result', upTo(20, 5), { level: 20, moves: win, star: 5 });
+J('level-lose', 'result', {}, { level: 1, moves: lose }, 1); J('level-draw', 'result', {}, { level: 1, moves: [...back, ...back] });
 const only = process.argv[2], problems = [];
 function look(lang) { // runs in the page
   const bad = [], W = innerWidth, H = innerHeight, vis = (e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden'; };
@@ -28,7 +34,7 @@ function look(lang) { // runs in the page
     const box = e.parentElement.getBoundingClientRect(); if (e.matches('button *') && !e.closest('.cell,.piece,.icon,.step') && (r.right > box.right + 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.top < box.top - 1)) bad.push(`spills: ${name(e)}`);
   }
   const ink = (e) => { if (!/^(H1|P)$/.test(e.tagName)) return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), cut = r.height * 0.22; return { left: r.left, right: r.right, top: r.top + cut, bottom: r.bottom - cut }; }; // about where the letters are, not the whole box
-  const isBow = S.matches('.animals'), parts = [...S.querySelectorAll('button:not(.cell,.stop),.face-of,.tag,.slot,.five,.beats,.medal,h1,.cheer p,.title p,.card,.side,.board,.friends>*,.kiki,.parade>*,.logo div,.both')].filter(vis);
+  const isBow = S.matches('.animals'), parts = [...S.querySelectorAll('button:not(.cell,.stop),.face-of,.tag,.slot,.five,.beats,.medal,h1,.cheer p,.title p,.card,.side,.board,.friends>*,.kiki,.parade>*,.logo div,.both,.stars')].filter(vis);
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (a.contains(b) || b.contains(a) || (a.matches('.beats,.step') && b.matches('.beats,.step') && isBow)) return; const p = ink(a), q = ink(b); const x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); if (x > 2 && y > 2) bad.push(`overlap ${Math.round(y)}px: ${name(a)} / ${name(b)}`); }));
   const walk = document.createTreeWalker(S, NodeFilter.SHOW_TEXT); let n;
   while ((n = walk.nextNode())) { const s = n.textContent.replace(/\u200b/g, ''), e = n.parentElement; if (e.closest('[lang],.name,svg')) continue; if (lang === 'en' ? /[\u3000-\u9fff\uff00-\uffef]/.test(s) : /[A-Za-z]{2,}/.test(s.replace('iPad', ''))) bad.push('other language: ' + s); }
@@ -50,7 +56,7 @@ async function run(browser, [w, hgt], lang) {
     if (only && !only.split(',').includes(name)) continue; at = name;
     await page.evaluate(async ([route, game, count, params, ids]) => {
       const s = await import('./js/store.js'), r = await import('./js/router.js'); s.data.players.length = 2; if (count) while (s.data.players.length < count) s.data.players.push({ ...s.data.players[1], id: s.data.players.length + 1, name: '王小明WWWWWWWWWW', number: 9 });
-      const me = s.player(); me.progress = params ? structuredClone(game ?? {}) : {}; if (!params) me.game = game; me.lessons = ids.slice(0, params?.all ?? 3); for (const k in me.progress) me.progress[k] ??= undefined; r.go(route, params ?? {}); await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+      const me = s.player(); me.journey = params?.journey ? structuredClone(game) : { stars: {}, losses: 0, help: true, game: null }; if (params?.journey) game = null; me.progress = params ? structuredClone(game ?? {}) : {}; if (!params) me.game = game; me.lessons = ids.slice(0, params?.all ?? 3); for (const k in me.progress) me.progress[k] ??= undefined; r.go(route, params ?? {}); await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
     }, [route, game, count, params, ['walk', 'stronger', 'mini', 'rat', 'trap', 'swim', 'jump', 'game']]);
     await page.screenshot({ path: `.shots/${w}x${hgt}-${lang}-${name}.png`, animations: 'disabled' });
     for (const b of await page.evaluate(look, lang)) problems.push(`${where} ${name}: ${b}`);

@@ -6,16 +6,19 @@ import { say } from '../voice.js';
 import { play as sound } from '../sound.js';
 import { openMatch } from '../match.js';
 import { finish } from '../lessons.js';
+import { mindOf, score } from '../journey.js';
 import { startLesson } from './lessons.js';
+import { startLevel } from './levels.js';
 import { makeBoard } from '../board.js';
 import { think } from '../think.js';
 
 let kept = null; // the chosen animal and the message, kept when the device is turned
 // lesson: the id of lesson 3 or 8. Its game is kept apart from the game of "Play"
-export function game({ again, lesson } = {}) {
-  const p = player(), [box, key] = lesson ? [p.progress, lesson] : [p, 'game'], match = openMatch(G.boards, box[key]), { R } = match, two = match.game.two, T = M();
+// journey: a game of the 20 levels, also kept apart
+export function game({ again, lesson, journey } = {}) {
+  const p = player(), [box, key] = lesson ? [p.progress, lesson] : [journey ? p.journey : p, 'game'], where = { lesson, journey }, match = openMatch(G.boards, box[key]), { R } = match, two = match.game.two, T = M();
   let sel = again && kept ? kept.sel : null, timer = 0, gone = false, turnNo = 0;
-  const first = match.game.board === 'big' ? t('Blue goes first. Tap a round blue animal.') : match.game.head ? T.pickB : t('Three animals each. Tap a round blue one.');
+  const level = match.game.level, first = level ? t('Level {n}. Win to get a star! Tap a round blue animal.', { n: level }) : match.game.board === 'big' ? t('Blue goes first. Tap a round blue animal.') : match.game.head ? T.pickB : t('Three animals each. Tap a round blue one.');
   let msg = again && kept ? kept.msg : !match.moves.length ? first : match.now.turn === 'b' ? T.turnB : two ? T.turnO : T.think;
 
   const words = h('p', { 'aria-live': 'polite', class: 'read' });
@@ -63,6 +66,7 @@ export function game({ again, lesson } = {}) {
     if (m.take && far) sound('catch', 0.6);
     if (w === 'b' || (two && w === 'r')) sound('win', far ? 0.9 : 0.35);
     if (w && lesson) finish(p, lesson);
+    if (w && level) score(p.journey, match.game, w);
     box[key] = match.save(); save(); sel = null; update();
     show(w === 'draw' ? T.draw : w && match.how === 'stuck' ? T.stuck(w === 'b') : w ? T.win(w === 'b', match.how === 'den', n)
       : m.take ? T.take(n, q.r, inText(m.take.r), m.take.r, trap === q.s) : far ? T.jump(n) : trap && trap !== q.s ? T.inTrap(n)
@@ -71,9 +75,9 @@ export function game({ again, lesson } = {}) {
   }
   function next() {
     clearTimeout(timer);
-    if (match.winner) timer = setTimeout(() => go('result', { lesson }), 2000);
+    if (match.winner) timer = setTimeout(() => go('result', where), 2000);
     else if (!two && match.now.turn === 'r') {
-      const n = ++turnNo, move = think(match, p.level); // she thinks while she waits
+      const n = ++turnNo, move = think(match, level ? mindOf(p.journey, level) : p.level); // she thinks while she waits
       timer = setTimeout(async () => { const k = await move; if (k && !gone && n === turnNo) play(...k); }, 1000);
     }
   }
@@ -83,8 +87,8 @@ export function game({ again, lesson } = {}) {
   }
 
   const little = match.game.board === 'little', wide = isWide();
-  const title = little && h('div', { class: 'title' }, h('h1', {}, t(lesson ? 'First little game' : 'Animal Chess')), h('p', {}, t(lesson ? 'Lesson 3. Walk into the red den to win.' : 'Walk into the other den to win')));
-  const help = round('help', 'Who is stronger?', () => go('animals', { from: ['game', { lesson }] }), 'help'), back = lesson ? 'path' : 'setup', fresh = () => (lesson ? startLesson(lesson, true) : go('setup'));
+  const title = little && h('div', { class: 'title' }, h('h1', {}, level ? t('Level {n}', { n: level }) : t(lesson ? 'First little game' : 'Animal Chess')), h('p', {}, t(lesson ? 'Lesson 3. Walk into the red den to win.' : 'Walk into the other den to win')));
+  const help = round('help', 'Who is stronger?', () => go('animals', { from: ['game', where] }), 'help'), back = lesson ? 'path' : level ? 'levels' : 'setup', fresh = () => (level ? startLevel(level, true) : lesson ? startLesson(lesson, true) : go('setup'));
   const card = h('div', { class: 'card message' }, words, speaker(() => msg));
   const area = h('div', { class: 'area' }, board.el);
   const el = wide

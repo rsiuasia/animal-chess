@@ -275,3 +275,20 @@ html:lang(zh) .rule h2{-webkit-text-stroke:.05rem}html.tall:lang(zh) .done .shou
 .tall .cell.take{box-shadow:inset 0 0 0 .4rem var(--ink),inset 0 0 0 .7rem #FFD035}.tall .cell.goal:not(.take){box-shadow:inset 0 0 0 .5rem #FFD035,inset 0 0 0 .7rem var(--ink)}
 /* The number stays above the gold ring, and the ring goes when the animal is there */
 .board .piece b{z-index:1}.reached .cell.goal{box-shadow:none!important}
+/* The 20 levels */
+.stars{display:flex;justify-content:center;gap:.1em;font-size:2.4rem}.stars .icon{width:1em;height:1em}.stars path{fill:#FFF6DC}.stars .on path{fill:#FFC93C}
+.wide .door{width:34.6rem}.wide .doors{gap:3rem}
+.tall .doors{display:grid;grid-template-columns:1fr 1fr;gap:1.8rem 1.4rem}.tall .door.mid{grid-column:1/-1;order:-1}.tall .door:not(.mid){padding:0 1rem .6rem}.tall .door:not(.mid) strong{font-size:3.2rem}.tall .door:not(.mid) span{font-size:1.5rem;line-height:1.15}
+.land{--disc:9.6rem}.wide .land{position:absolute;left:50%;top:50%;width:118rem;height:82rem;margin:-41rem 0 0 -59rem}.levels .head{position:relative;z-index:1}
+.stage{position:absolute;width:13rem;margin:calc(var(--disc)/-2) 0 0 -6.5rem;display:flex;flex-direction:column;align-items:center;gap:.9rem;background:none}.stage:disabled{opacity:1}
+.disc{position:relative;width:var(--disc);height:var(--disc);border-radius:50%;background:#FFF6DC;box-shadow:inset 0 0 0 .8rem #FFC93C,0 0 0 .3rem var(--ink),0 .7rem 0 .3rem rgba(69,44,32,.3);display:flex;align-items:center;justify-content:center}
+.disc b{font-size:4.2rem;font-weight:800;line-height:1}.disc img{width:66%;height:66%}.prize .disc b{position:absolute;left:-1rem;bottom:-.6rem;min-width:3.8rem;padding:.4rem .7rem .3rem;border-radius:2rem;background:var(--cream);box-shadow:0 0 0 .25rem var(--ink);font-size:2.4rem;text-align:center}
+.stage.next .disc{background:var(--sun);box-shadow:inset 0 0 0 .8rem var(--cream),0 0 0 .3rem var(--ink),0 .7rem 0 .3rem rgba(69,44,32,.3),0 0 0 1.1rem rgba(255,208,53,.85)}
+.stage.later .disc{background:#EFE6CF;box-shadow:inset 0 0 0 .8rem #D8CDB4,0 0 0 .3rem var(--ink),0 .7rem 0 .3rem rgba(69,44,32,.3)}.stage.later .disc>b{color:#7A6A55}.stage.later .stars{opacity:.6}
+.disc i{position:absolute;right:-.6rem;top:-.4rem;width:3.4rem;height:3.4rem;border-radius:50%;background:#7A6A55;box-shadow:0 0 0 .25rem var(--ink);display:flex;align-items:center;justify-content:center}.disc i .icon{width:1.9rem;height:1.9rem}.disc i path{stroke:var(--cream)}
+.tall .levels{justify-content:space-between}.tall .levels .head{row-gap:.4rem}.tall .land{--disc:6.2rem;position:relative;flex:none;height:calc(5*(10.6rem + 2.4rem*var(--tall)));margin:0 -1.6rem}
+.tall .stage{width:8.8rem;margin-left:-4.4rem;gap:.6rem}.tall .stars{font-size:1.5rem}.tall .disc{box-shadow:inset 0 0 0 .6rem #FFC93C,0 0 0 .25rem var(--ink),0 .5rem 0 .2rem rgba(69,44,32,.3)}
+.tall .stage.next .disc{box-shadow:inset 0 0 0 .6rem var(--cream),0 0 0 .25rem var(--ink),0 .5rem 0 .2rem rgba(69,44,32,.3),0 0 0 .8rem rgba(255,208,53,.85)}.tall .stage.later .disc{box-shadow:inset 0 0 0 .6rem #D8CDB4,0 0 0 .25rem var(--ink),0 .5rem 0 .2rem rgba(69,44,32,.3)}
+.tall .disc b{font-size:2.8rem}.tall .prize .disc b{left:-.8rem;bottom:-.5rem;min-width:2.8rem;padding:.3rem .5rem .2rem;font-size:1.8rem}.tall .disc i{width:2.4rem;height:2.4rem;right:-.5rem}.tall .disc i .icon{width:1.4rem;height:1.4rem}
+.cheer .stars{margin-top:1.2rem;font-size:5.2rem}.tall .cheer .stars{margin-top:.8rem;font-size:3.6rem}
+.wide .levelup .shout{font-size:8.6rem}.tall .levelup .shout{font-size:4.2rem}.wide .levelup .medal .piece{font-size:20rem}.tall .levelup .medal .piece{font-size:15rem}

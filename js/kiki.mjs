@@ -1,5 +1,8 @@
 import { other } from './rules.mjs';
 // KiKi's move. level 'easy': 40 % of her moves are nearly random. level 'hard': she thinks a few moves ahead.
+// Or a level of the journey, { wander, sees, plans }: the chance that a move is nearly random, that she notices a catch, a danger
+// or an open den (each on its own), and that she thinks ahead this turn.
+const EASY = { wander: 0.4, sees: 1, plans: 0 }, HARD = { wander: 0, sees: 1, plans: 1 };
 const cache = new WeakMap();
 function dens(R) { if (!cache.has(R)) cache.set(R, Object.fromEntries(Object.entries(R.board.dens).map(([k, s]) => [s, k.split(',').map(Number)]))); return cache.get(R); }
 // Good for side s: animals still on the board, and how near they are to the other den
@@ -30,20 +33,22 @@ function hardMove(R, ps, side, seen, random) {
   return best;
 }
 export function kikiMove(R, ps, { side = 'r', level = 'easy', seen = [], random = Math.random } = {}) {
-  if (level === 'hard') return hardMove(R, ps, side, seen, random);
+  const mind = level === 'easy' ? EASY : level === 'hard' ? HARD : level;
+  const chance = (x) => x >= 1 || (x > 0 && random() < x);
+  if (chance(mind.plans)) return hardMove(R, ps, side, seen, random);
   const goalKey = Object.keys(R.board.dens).find((k) => R.board.dens[k] === other(side)), goal = goalKey.split(',').map(Number);
   const dist = (c, y, g) => Math.abs(c - g[0]) + Math.abs(y - g[1]);
-  const loose = random() < 0.4;
+  const loose = random() < mind.wander, sees = { den: chance(mind.sees), take: chance(mind.sees), danger: chance(mind.sees) };
   let best = null;
   for (const { p, m } of R.allMoves(side, ps)) {
     const nx = R.apply(ps, p, m);
     let v = random() * (loose ? 40 : 3);
-    if (R.result(nx, other(side)) === side) v += 1000;
-    if (m.take) v += 4 + m.take.r;
+    if (sees.den && R.result(nx, other(side)) === side) v += 1000;
+    if (sees.take && m.take) v += 4 + m.take.r;
     v += (dist(p.c, p.y, goal) - dist(m.c, m.y, goal)) * 0.9;
     v -= 4 * seen.filter((k) => k === R.key(nx, other(side))).length;
     let worst = 0;
-    for (const { m: k } of R.allMoves(other(side), nx)) {
+    if (sees.danger) for (const { m: k } of R.allMoves(other(side), nx)) {
       if (R.denOf(k.c, k.y) === side) worst = Math.max(worst, 500);
       if (k.take) worst = Math.max(worst, k.take.id === p.id ? 3 + p.r * 0.8 : 0);
     }

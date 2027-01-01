@@ -4,9 +4,9 @@ const VERSION = new URL(location).searchParams.get('v'), NAME = 'animal-chess-' 
 // Everything except the two largest icons, which only the installer needs. A test compares this list with the folders
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.json', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'js/kiki-worker.js',
-  'js/app.js', 'js/board.js', 'js/coach.js', 'js/i18n.js', 'js/kiki.mjs', 'js/lessons.js', 'js/match.js', 'js/offline.js', 'js/router.js',
+  'js/app.js', 'js/board.js', 'js/coach.js', 'js/i18n.js', 'js/journey.js', 'js/kiki.mjs', 'js/lessons.js', 'js/match.js', 'js/offline.js', 'js/router.js',
   'js/rules.mjs', 'js/sound.js', 'js/store.js', 'js/think.js', 'js/ui.js', 'js/voice.js', 'js/screens/animals.js', 'js/screens/bye.js',
-  'js/screens/game.js', 'js/screens/gate.js', 'js/screens/home.js', 'js/screens/lessons.js', 'js/screens/players.js', 'js/screens/results.js',
+  'js/screens/game.js', 'js/screens/gate.js', 'js/screens/home.js', 'js/screens/lessons.js', 'js/screens/levels.js', 'js/screens/players.js', 'js/screens/results.js',
   'js/screens/settings.js', 'js/screens/setup.js', 'content/messages.mjs', 'content/coach.json', 'content/extra-text.json', 'content/game.json',
   'content/lessons.json', 'content/ui-text.json', 'fonts/fonts.css', 'fonts/andika-400.woff2', 'fonts/andika-700.woff2', 'fonts/baloo2-500.woff2',
   'fonts/baloo2-600.woff2', 'fonts/baloo2-700.woff2', 'fonts/baloo2-800.woff2', 'fonts/huninn-full.woff2', 'fonts/huninn-small.woff2',
